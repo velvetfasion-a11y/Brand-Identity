@@ -1,0 +1,13 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /brandDiscoverySubmissions/{participantId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['answers', 'submittedAt'])
+        && request.resource.data.answers is list
+        && request.resource.data.answers.size() == 10;
+      allow delete: if false;
+    }
+  }
+}

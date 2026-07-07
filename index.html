@@ -204,6 +204,71 @@
   textarea:focus{border-bottom-color:var(--wine-soft);}
   textarea.needs-answer{border-bottom-color:rgba(168,90,82,0.55);}
 
+  .image-tools{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:-8px;
+    flex-shrink:0;
+  }
+  .image-add{
+    position:relative;
+    width:38px;
+    height:38px;
+    border:1px solid var(--rule);
+    color:var(--ink-soft);
+    background:transparent;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:24px;
+    line-height:1;
+    cursor:pointer;
+    transition:border-color .25s ease, color .25s ease, background .25s ease;
+  }
+  .image-add:hover,
+  .image-add:focus-within{
+    border-color:var(--wine-soft);
+    color:var(--porcelain);
+    background:rgba(168,90,82,0.12);
+  }
+  .image-add input{
+    position:absolute;
+    width:1px;
+    height:1px;
+    opacity:0;
+    pointer-events:none;
+  }
+  .image-strip{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .image-thumb{
+    width:46px;
+    height:46px;
+    padding:0;
+    border:1px solid var(--rule);
+    background:rgba(251,249,244,0.05);
+    cursor:pointer;
+    overflow:hidden;
+    transition:border-color .25s ease, transform .15s ease;
+  }
+  .image-thumb:hover,
+  .image-thumb:focus-visible{
+    border-color:var(--porcelain);
+    transform:translateY(-1px);
+    outline:none;
+  }
+  .image-thumb img{
+    width:100%;
+    height:100%;
+    display:block;
+    object-fit:cover;
+  }
+
   .validation-msg{
     font-size:11.5px;
     color:var(--wine-soft);
@@ -385,6 +450,7 @@
     margin-bottom:4px;
   }
   .other-ans .entry.you .who{color:var(--wine-soft);}
+  .other-ans .summary-images{margin-top:10px;}
   .none-yet{font-size:14px; font-style:italic; color:#b3ab9c;}
   .loading-note{font-size:13px; font-style:italic; color:#8a8378;}
   .privacy-note{
@@ -393,6 +459,59 @@
     letter-spacing:.03em;
     margin-bottom:36px;
     max-width:520px;
+  }
+  .summary-images{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:12px;
+  }
+  .summary-images .image-thumb{
+    border-color:var(--rule-dark);
+    background:#efe9dd;
+  }
+  .summary-images .image-thumb:hover,
+  .summary-images .image-thumb:focus-visible{
+    border-color:var(--wine);
+  }
+  .image-lightbox{
+    position:fixed;
+    inset:0;
+    z-index:40;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:48px 7vw;
+    background:rgba(18,17,16,0.88);
+  }
+  .image-lightbox.active{display:flex;}
+  .image-lightbox img{
+    max-width:min(880px,100%);
+    max-height:78vh;
+    object-fit:contain;
+    box-shadow:0 24px 80px rgba(0,0,0,0.35);
+  }
+  .image-lightbox-close{
+    position:absolute;
+    top:22px;
+    right:24px;
+    width:40px;
+    height:40px;
+    border:1px solid var(--rule);
+    background:transparent;
+    color:var(--porcelain);
+    font-size:26px;
+    line-height:1;
+    cursor:pointer;
+  }
+  .image-lightbox-caption{
+    position:absolute;
+    left:7vw;
+    right:7vw;
+    bottom:24px;
+    color:var(--ink-soft);
+    font-size:12px;
+    text-align:center;
   }
 </style>
 </head>
@@ -422,19 +541,25 @@
   <div class="copy-note" id="copyNote"></div>
 </div>
 
+<div class="image-lightbox" id="imageLightbox" aria-hidden="true" role="dialog" aria-label="Image preview">
+  <button class="image-lightbox-close" id="imageLightboxClose" aria-label="Close image preview">&times;</button>
+  <img id="imageLightboxImg" alt="">
+  <div class="image-lightbox-caption" id="imageLightboxCaption"></div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js";
 import { collection, doc, getDocs, getFirestore, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAwLcpAiT-cG-5uwAtLkCOcgVI4pNk-4-s",
-  authDomain: "marketing-questions-79ae7.firebaseapp.com",
-  projectId: "marketing-questions-79ae7",
-  storageBucket: "marketing-questions-79ae7.firebasestorage.app",
-  messagingSenderId: "13460244086",
-  appId: "1:13460244086:web:3afaa4be4899f0262c0157",
-  measurementId: "G-TKGC74NLCV"
+  apiKey: "AIzaSyDhVpX26TuxY3esDleW_pSug7etBfxzE08",
+  authDomain: "jamil-jamila.firebaseapp.com",
+  projectId: "jamil-jamila",
+  storageBucket: "jamil-jamila.firebasestorage.app",
+  messagingSenderId: "1094205754992",
+  appId: "1:1094205754992:web:fc31782da47f2b762e2eb5",
+  measurementId: "G-JF5C4BXD00"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -516,6 +641,7 @@ const track = document.getElementById('track');
 const progressWrap = document.getElementById('progressWrap');
 let current = 0;
 const answers = new Array(questions.length).fill('');
+const imageAttachments = questions.map(() => []);
 let showValidation = false;
 
 function hasAnswer(i) {
@@ -543,6 +669,13 @@ questions.forEach((item, i) => {
       ${item.sub ? `<div class="subquote">${item.sub}</div>` : ''}
       <div class="hint">${item.hint}</div>
       <textarea placeholder="${item.placeholder}" data-i="${i}" aria-required="true"></textarea>
+      <div class="image-tools">
+        <label class="image-add" aria-label="Add images">
+          <input class="image-input" type="file" accept="image/*" multiple data-i="${i}">
+          <span aria-hidden="true">+</span>
+        </label>
+        <div class="image-strip" data-i="${i}" aria-label="Attached images"></div>
+      </div>
       <div class="validation-msg" data-i="${i}">Please write something before continuing.</div>
       ${item.closing ? '<button class="send-btn" id="sendBtn" disabled>Send</button>' : ''}
     </div>
@@ -554,6 +687,8 @@ document.getElementById('lookTotal').textContent = String(questions.length).padS
 
 const textareas = [...document.querySelectorAll('textarea')];
 const validationMsgs = [...document.querySelectorAll('.validation-msg')];
+const imageInputs = [...document.querySelectorAll('.image-input')];
+const imageStrips = [...document.querySelectorAll('.image-strip')];
 
 textareas.forEach(ta => {
   ta.addEventListener('input', () => {
@@ -568,6 +703,44 @@ textareas.forEach(ta => {
     }
   });
 });
+
+imageInputs.forEach(input => {
+  input.addEventListener('change', () => {
+    const questionIndex = +input.dataset.i;
+    const files = [...input.files].filter(file => file.type.startsWith('image/'));
+
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        imageAttachments[questionIndex].push({
+          name: file.name,
+          src: reader.result
+        });
+        renderImageStrip(questionIndex);
+      });
+      reader.readAsDataURL(file);
+    });
+
+    input.value = '';
+  });
+});
+
+function renderImageStrip(questionIndex) {
+  const strip = imageStrips[questionIndex];
+  if (!strip) return;
+
+  strip.innerHTML = '';
+  imageAttachments[questionIndex].forEach((image, imageIndex) => {
+    const thumb = document.createElement('button');
+    thumb.className = 'image-thumb';
+    thumb.type = 'button';
+    thumb.dataset.i = questionIndex;
+    thumb.dataset.imageIndex = imageIndex;
+    thumb.setAttribute('aria-label', `Open ${image.name || 'attached image'}`);
+    thumb.innerHTML = `<img src="${image.src}" alt="">`;
+    strip.appendChild(thumb);
+  });
+}
 
 function updateNavState() {
   const answered = hasAnswer(current);
@@ -651,55 +824,179 @@ function dragEnd(){
   deltaX = 0;
 }
 deck.addEventListener('touchstart', e=>{
-  if(e.target.tagName === 'TEXTAREA') return;
+  if(e.target.tagName === 'TEXTAREA' || e.target.closest('.image-tools')) return;
   dragStart(e.touches[0].clientX);
 }, {passive:true});
 deck.addEventListener('touchmove', e=>{
-  if(e.target.tagName === 'TEXTAREA') return;
+  if(e.target.tagName === 'TEXTAREA' || e.target.closest('.image-tools')) return;
   dragMove(e.touches[0].clientX);
 }, {passive:true});
 deck.addEventListener('touchend', dragEnd);
 
 render();
 
+const lightboxPool = [];
+
+function openImageLightboxFrom(image) {
+  if (!image || !image.src) return;
+
+  const lightbox = document.getElementById('imageLightbox');
+  const img = document.getElementById('imageLightboxImg');
+  const caption = document.getElementById('imageLightboxCaption');
+  img.src = image.src;
+  img.alt = image.name || 'Attached image';
+  caption.textContent = image.name || '';
+  lightbox.classList.add('active');
+  lightbox.setAttribute('aria-hidden', 'false');
+}
+
+function openImageLightbox(questionIndex, imageIndex) {
+  const image = imageAttachments[questionIndex] && imageAttachments[questionIndex][imageIndex];
+  if (!image) return;
+  openImageLightboxFrom(image);
+}
+
+function closeImageLightbox() {
+  const lightbox = document.getElementById('imageLightbox');
+  const img = document.getElementById('imageLightboxImg');
+  lightbox.classList.remove('active');
+  lightbox.setAttribute('aria-hidden', 'true');
+  img.src = '';
+}
+
+document.addEventListener('click', (e) => {
+  const thumb = e.target.closest('.image-thumb');
+  if (thumb) {
+    if (thumb.dataset.lightbox !== undefined) {
+      openImageLightboxFrom(lightboxPool[+thumb.dataset.lightbox]);
+    } else {
+      openImageLightbox(+thumb.dataset.i, +thumb.dataset.imageIndex);
+    }
+    return;
+  }
+
+  if (e.target.id === 'imageLightboxClose' || e.target.id === 'imageLightbox') {
+    closeImageLightbox();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeImageLightbox();
+});
+
 // send / summary / shared answers
 let viewMode = 'own'; // 'own' | 'others'
-let othersCache = null; // array of {id, answers}
+let othersCache = null; // array of {id, answers, images}
+let isSaving = false;
+
+function serializeImages() {
+  return Object.fromEntries(
+    imageAttachments.map((questionImages, questionIndex) => [
+      String(questionIndex),
+      questionImages.map(image => ({
+        name: image.name || '',
+        src: image.src
+      }))
+    ])
+  );
+}
+
+function imagesForQuestion(submission, questionIndex) {
+  const images = submission.images;
+  if (!images) return [];
+  if (Array.isArray(images)) {
+    return Array.isArray(images[questionIndex]) ? images[questionIndex] : [];
+  }
+  const questionImages = images[String(questionIndex)];
+  return Array.isArray(questionImages) ? questionImages : [];
+}
+
+function submissionHasContent(submission, questionIndex) {
+  const text = (submission.answers[questionIndex] || '').trim();
+  return text.length > 0 || imagesForQuestion(submission, questionIndex).length > 0;
+}
 
 document.addEventListener('click', async (e)=>{
   if(e.target && e.target.id === 'sendBtn'){
-    if (!hasAnswer(current)) {
-      showValidation = true;
-      updateNavState();
+    if (!hasAnswer(current) || isSaving) {
+      if (!hasAnswer(current)) {
+        showValidation = true;
+        updateNavState();
+      }
       return;
     }
-    viewMode = 'own';
-    renderSummary();
-    document.getElementById('summaryScreen').classList.add('active');
-    saveAnswers();
-    othersCache = null;
+
+    const sendBtn = e.target;
+    const copyNote = document.getElementById('copyNote');
+    isSaving = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending…';
+
+    try {
+      await saveAnswers();
+      viewMode = 'own';
+      othersCache = null;
+      renderSummary();
+      document.getElementById('summaryScreen').classList.add('active');
+      copyNote.textContent = 'Your answers were saved and are now visible to everyone.';
+    } catch (err) {
+      console.error('Could not save answers', err);
+      copyNote.textContent = 'Could not save your answers. Please try again.';
+      sendBtn.disabled = !hasAnswer(current);
+      sendBtn.textContent = 'Send';
+    } finally {
+      isSaving = false;
+    }
   }
 });
 
 async function saveAnswers(){
-  try{
-    await setDoc(doc(submissionsCollection, participantId), {
-      answers: [...answers],
-      submittedAt: serverTimestamp()
-    });
-  }catch(err){
-    console.error('Could not save answers', err);
-  }
+  await setDoc(doc(submissionsCollection, participantId), {
+    answers: [...answers],
+    images: serializeImages(),
+    submittedAt: serverTimestamp()
+  });
 }
 
 function escapeHtml(str){
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return str
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+function imageThumbsHtml(questionIndex) {
+  if (!imageAttachments[questionIndex].length) return '';
+
+  return `<div class="summary-images">` + imageAttachments[questionIndex].map((image, imageIndex) => `
+    <button class="image-thumb" type="button" data-i="${questionIndex}" data-image-index="${imageIndex}" aria-label="Open ${escapeHtml(image.name || 'attached image')}">
+      <img src="${image.src}" alt="">
+    </button>
+  `).join('') + `</div>`;
+}
+
+function sharedImageThumbsHtml(images) {
+  if (!Array.isArray(images) || !images.length) return '';
+
+  return `<div class="summary-images">` + images.map(image => {
+    const src = image.src || image.url || '';
+    if (!src) return '';
+    const lightboxIndex = lightboxPool.push({ name: image.name || '', src }) - 1;
+    return `
+      <button class="image-thumb" type="button" data-lightbox="${lightboxIndex}" aria-label="Open ${escapeHtml(image.name || 'attached image')}">
+        <img src="${src}" alt="">
+      </button>
+    `;
+  }).join('') + `</div>`;
 }
 
 function renderSummary(){
   const grid = document.getElementById('summaryGrid');
   const othersBtn = document.getElementById('othersBtn');
   grid.innerHTML = '';
+  lightboxPool.length = 0;
 
   if(viewMode === 'own'){
     othersBtn.textContent = 'See how others answered this';
@@ -710,6 +1007,7 @@ function renderSummary(){
       row.innerHTML = `
         <div class="label">${item.q}</div>
         <div class="ans ${val ? '' : 'empty'}">${val ? escapeHtml(val) : 'Not answered yet'}</div>
+        ${imageThumbsHtml(i)}
       `;
       grid.appendChild(row);
     });
@@ -735,17 +1033,22 @@ function renderSummary(){
     const row = document.createElement('div');
     row.className = 'summary-item';
     const entries = othersCache
-      .map(p => ({ id: p.id, val: (p.answers[i] || '').trim() }))
-      .filter(e => e.val.length > 0);
+      .map(p => ({
+        id: p.id,
+        val: (p.answers[i] || '').trim(),
+        images: imagesForQuestion(p, i)
+      }))
+      .filter(e => e.val.length > 0 || e.images.length > 0);
 
     let bodyHtml;
     if(entries.length === 0){
-      bodyHtml = `<div class="none-yet">No one else has answered this yet.</div>`;
+      bodyHtml = `<div class="none-yet">No one has answered this yet.</div>`;
     } else {
       bodyHtml = `<div class="other-ans">` + entries.map(e=>{
         const isYou = e.id === participantId;
+        const textHtml = e.val ? escapeHtml(e.val) : '';
         return `<div class="entry ${isYou ? 'you' : ''}">
-          <span class="who">${isYou ? 'You' : 'Participant'}</span>${escapeHtml(e.val)}
+          <span class="who">${isYou ? 'You' : 'Participant'}</span>${textHtml}${sharedImageThumbsHtml(e.images)}
         </div>`;
       }).join('') + `</div>`;
     }
@@ -756,11 +1059,21 @@ function renderSummary(){
 }
 
 async function loadOthers(){
+  othersCache = null;
+  if(viewMode === 'others') renderSummary();
+
   try{
     const snapshot = await getDocs(submissionsCollection);
     othersCache = snapshot.docs
-      .map(item => ({ id: item.id, answers: item.data().answers || [] }))
-      .filter(item => Array.isArray(item.answers));
+      .map(item => {
+        const data = item.data();
+        return {
+          id: item.id,
+          answers: Array.isArray(data.answers) ? data.answers : [],
+          images: data.images || {}
+        };
+      })
+      .filter(item => item.answers.some((answer, index) => submissionHasContent(item, index)));
   }catch(err){
     console.error('Could not list participants', err);
     othersCache = [];
@@ -771,10 +1084,19 @@ async function loadOthers(){
 document.getElementById('restartBtn').addEventListener('click', ()=>{
   participantId = newParticipantId();
   answers.fill('');
+  imageAttachments.forEach(images => images.splice(0));
   textareas.forEach(ta => { ta.value = ''; });
+  imageStrips.forEach(strip => { strip.innerHTML = ''; });
   showValidation = false;
   viewMode = 'own';
   othersCache = null;
+  isSaving = false;
+  const sendBtn = document.getElementById('sendBtn');
+  if (sendBtn) {
+    sendBtn.textContent = 'Send';
+    sendBtn.disabled = true;
+  }
+  document.getElementById('copyNote').textContent = '';
   document.getElementById('summaryScreen').classList.remove('active');
   goTo(0);
 });
@@ -782,8 +1104,7 @@ document.getElementById('restartBtn').addEventListener('click', ()=>{
 document.getElementById('othersBtn').addEventListener('click', ()=>{
   if(viewMode === 'own'){
     viewMode = 'others';
-    renderSummary();
-    if(othersCache === null) loadOthers();
+    loadOthers();
   } else {
     viewMode = 'own';
     renderSummary();
